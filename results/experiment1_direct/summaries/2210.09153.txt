@@ -1,0 +1,5 @@
+the machine learning security evasion ( msec ) face recognition challenge 2022 is organized by the DEFCON AI Village . 
+ the goal is to attack a given face recognition system , by slightly altering given face images in order to be misclassified. in this paper 
+ we focus on the task of evading the system .    * 
+ key words : * face recognition , black box attack , adversarial attack , face pasting attack , masking attack . + 
+ * ams subject classification ( 2010 ) : * 90c25 , 90c40 , 90d05 , 90e05 .

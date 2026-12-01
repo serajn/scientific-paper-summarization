@@ -1,2 +1,7 @@
 requests
 pymupdf
+pymupdf4llm
+torch
+transformers<5
+sentencepiece
+accelerate

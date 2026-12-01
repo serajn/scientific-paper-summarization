@@ -1,0 +1,3 @@
+we argue that feminist intersectional perspective in explainable artificial intelligence ( XAI ) resonates with human-centered explainable ( HC ) and human-centered explainable intelligence ( hci ) research and design . 
+ it contributes a further perspective of _social justice-centred normative orientation _ of XAI that requires attention be paid to power differences and structural inequalities , challenging rationalist, universalist modalities of Xai and fostering response-ability as a capacity by users to critically evaluate and respond to AI systems .    * 
+ pacs numbers : * 89.65.gh , 89.75.gh   + * keywords : * explainable and explainable algorithms , human-centric computing , human - centred explainable , feminist intersectionality

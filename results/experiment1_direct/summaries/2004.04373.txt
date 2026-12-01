@@ -1,0 +1,4 @@
+in this paper , a review of vibration-based structural damage detection in civil structures is presented . 
+ a total of 112 journal and conference articles are reviewed including 58 articles on traditional methods and 54 articles on machine learning ( ML ) and deep learning ( dnl ) based methods . in this review , 
+ the highlights of traditional methods are highlighted along with the most recent algorithms in vibration - based damage detection for general applications of civil structures .    * 
+ keywords : * vibration , structural damage , artificial intelligence , machine learning , deep learning , artificial neural networks , nonparametric methods , parametric methods .
