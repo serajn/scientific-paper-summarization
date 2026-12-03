@@ -1,0 +1,5 @@
+in this work , we present PharMolixFM , a unified framework for developing all-atom foundation models for molecular modeling and generation . 
+ we implement state-of-the-art multi-modal generative models to jointly capture atom types and atom coordinates within different types of biomolecules , and propose novel training tasks to enhance the multi-task transferability of our models . experiments on protein-small-molecule docking and structure-based drug-design show that Pharmolixfm achieves competitive performance on these two popular molecular generation tasks while enjoying fast inference speed ( _ 
+ 4.6 seconds v.s. _  
+ 249.0 seconds on a single 80-gigabyte graphics card ) . moreover , we explore the inference scaling law of PharmolarixFM models , which is one of the most significant properties of foundation models .    * 
+ pacs numbers : * 89.75.hc , 89.65.gh , 05.40.-a

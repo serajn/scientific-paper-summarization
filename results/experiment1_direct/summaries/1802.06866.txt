@@ -1,0 +1,4 @@
+the system aims to develop highly interactive system for diagnosing chest diseases and suggesting the best treatment for specific symptoms and then generating the treatments of this diagnosis . 
+ the system assumes that users have some medical knowledge about diagnosis of diseases and a good background in order to use personal computers. 
+ this system can be used by the domain experts themselves and by novices who have recently graduated from the medical school to get the best diagnosis for specific symptom and then generate the treatments for this diagnosis based on many conditions and constraints related to the patient and the diagnosed disease .    * 
+ pacs numbers : * 89.65.gh , 89.75.da , 02.50.+q * keywords : * machine learning , machine learning methods , knowledge representation , knowledge engine , inference engine , explanation subsystem , management system .

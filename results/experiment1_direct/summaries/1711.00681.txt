@@ -1,0 +1,2 @@
+parallel corpora are an important part of a statistical machine translation (SMT ) system . 
+ however , there is a lack of such data available for everyone. in this paper , a bidirectional method to extract parallel sentences from parallel documents is proposed and several experiments are carried out to show the effectiveness of the proposed method .    * keywords : * parallel corpus , bidirectionality , information retrieval + * pacs numbers : * 89.65.gh , 89.75.-k , 02.50.+d

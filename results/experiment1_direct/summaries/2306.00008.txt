@@ -1,0 +1,3 @@
+using an evolutionary search algorithm , we develop and evaluate a complex architecture block , named Brainformer , that consists of a diverse sequence of layers , including a sparsely gated feed-forward layer (MoE layer ) coupled with different gating mechanisms . 
+ we find that optimizing the architecture , sparsity , and routing mechanism in sparse layers is critical to achieve nearperfect log-scale scaling in quality. Brainformer demonstrates up to 2 _× _ faster training convergence and 5 _×_ faster step time compared to its GLaM counterpart . in downstream task evaluation , 
+ Brainformer also demonstrates a 3% higher SuperGLUE score with finetuning compared to the baseline , and greatly outperforms Primer on oneshot evaluation for five generative tasks .
