@@ -63,11 +63,33 @@ def extract_pdf(pdf_path: Path) -> tuple[str, int]:
     return markdown + "\n", page_count
 
 
+def is_valid_extraction(path: Path) -> bool:
+    """Check whether an existing Markdown extraction is usable."""
+
+    if not path.is_file() or path.stat().st_size == 0:
+        return False
+
+    try:
+        text = path.read_text(encoding="utf-8").strip()
+
+        # Ignore image references when checking extractable text.
+        check_text = re.sub(
+            r"!\[[^\]]*\]\([^)]*\)",
+            "",
+            text
+        ).strip()
+
+        return len(check_text) >= 100
+
+    except (OSError, UnicodeDecodeError):
+        return False
+
+
 def update_manifest(
     manifest_path: Path,
     results: dict[str, dict[str, str]]
 ) -> None:
-    """Update extraction status and output details in the existing CSV manifest."""
+    """Update extraction status without changing other manifest fields."""
 
     if not manifest_path.exists():
         print(
@@ -92,13 +114,15 @@ def update_manifest(
         )
         return
 
-    for field in (
-        "extracted_path",
-        "page_count",
-        "extraction_error"
-    ):
-        if field not in fieldnames:
-            fieldnames.append(field)
+    if "arxiv_id" not in fieldnames:
+        print(
+            "Warning: manifest is missing arxiv_id; skipping update.",
+            file=sys.stderr
+        )
+        return
+
+    if "extraction_status" not in fieldnames:
+        fieldnames.append("extraction_status")
 
     updated = 0
 
@@ -110,10 +134,6 @@ def update_manifest(
             continue
 
         row["extraction_status"] = result["status"]
-        row["extracted_path"] = result["extracted_path"]
-        row["page_count"] = result["page_count"]
-        row["extraction_error"] = result["error"]
-
         updated += 1
 
     temp_path = manifest_path.with_suffix(
@@ -125,7 +145,11 @@ def update_manifest(
         newline="",
         encoding="utf-8"
     ) as file:
-        writer = csv.DictWriter(file, fieldnames=fieldnames)
+        writer = csv.DictWriter(
+            file,
+            fieldnames=fieldnames,
+            extrasaction="ignore"
+        )
         writer.writeheader()
         writer.writerows(rows)
 
@@ -179,17 +203,27 @@ def main() -> int:
     results = {}
     successes = 0
     failures = 0
+    skipped = 0
 
     for index, pdf_path in enumerate(pdf_files, start=1):
 
         paper_id = pdf_path.stem
 
-        # Save extracted Markdown instead of plain text.
         output_path = args.output_dir / f"{paper_id}.md"
 
-        print(
-            f"[{index}/{len(pdf_files)}] {pdf_path.name}"
-        )
+        print(f"[{index}/{len(pdf_files)}] {pdf_path.name}")
+
+        # Skip PDFs that already have a valid extraction.
+        if is_valid_extraction(output_path):
+            print("  Already extracted, skipping.")
+
+            results[paper_id] = {
+                "status": "success"
+            }
+
+            successes += 1
+            skipped += 1
+            continue
 
         try:
             markdown, page_count = extract_pdf(pdf_path)
@@ -213,10 +247,7 @@ def main() -> int:
             )
 
             results[paper_id] = {
-                "status": "success",
-                "extracted_path": str(output_path),
-                "page_count": str(page_count),
-                "error": "",
+                "status": "success"
             }
 
             successes += 1
@@ -229,10 +260,7 @@ def main() -> int:
         except Exception as exc:
 
             results[paper_id] = {
-                "status": "failed",
-                "extracted_path": "",
-                "page_count": "",
-                "error": str(exc),
+                "status": "failed"
             }
 
             failures += 1
@@ -247,6 +275,7 @@ def main() -> int:
 
     print("\nExtraction finished.")
     print(f"Successful: {successes}")
+    print(f"Skipped (already extracted): {skipped}")
     print(f"Failed: {failures}")
     print(f"Output directory: {args.output_dir}")
 

@@ -57,11 +57,31 @@ def primary_category(categories: list[str], requested: list[str]) -> str | None:
     return None
 
 
+def get_existing_paper_ids(
+    pdf_dir: Path,
+    abstract_dir: Path,
+) -> set[str]:
+    """Identify papers already present in the dataset."""
+
+    existing_ids = set()
+
+    for path in pdf_dir.glob("*.pdf"):
+        if path.stat().st_size > 0:
+            existing_ids.add(path.stem)
+
+    for path in abstract_dir.glob("*.txt"):
+        if path.stat().st_size > 0:
+            existing_ids.add(path.stem)
+
+    return existing_ids
+
+
 def select_papers(
     metadata_path: Path,
     requested_categories: list[str],
     number_to_select: int,
     seed: int,
+    excluded_ids: set[str] | None = None,
 ) -> list[dict[str, Any]]:
     """
     Perform category-stratified reservoir sampling without loading the entire
@@ -105,6 +125,10 @@ def select_papers(
 
             # Skip records explicitly marked as withdrawn, if that field exists.
             if record.get("withdrawn") or record.get("is_withdrawn"):
+                continue
+
+            # Skip records that are already in the dataset.
+            if excluded_ids and paper_id in excluded_ids:
                 continue
 
             seen[category] += 1
@@ -287,17 +311,41 @@ def main() -> int:
     for directory in (pdf_dir, abstract_dir, metadata_dir):
         directory.mkdir(parents=True, exist_ok=True)
 
+    existing_ids = get_existing_paper_ids(pdf_dir, abstract_dir)
+    
+    print(f"Existing papers found: {len(existing_ids)}")
+    print(f"New papers requested: {args.papers}")
+
     selected = select_papers(
         metadata_path=args.metadata,
         requested_categories=args.categories,
         number_to_select=args.papers,
         seed=args.seed,
+        excluded_ids=existing_ids,
     )
     if not selected:
         print("No matching papers found. Check the metadata and categories.")
         return 1
 
-    write_json(metadata_dir / "selected_papers.json", selected)
+    selected_papers_path = metadata_dir / "selected_papers.json"
+
+    all_selected = []
+
+    if selected_papers_path.exists():
+        all_selected = json.loads(
+            selected_papers_path.read_text(encoding="utf-8")
+        )
+
+    existing_metadata_ids = {
+        paper["id"] for paper in all_selected
+    }
+
+    all_selected.extend(
+        paper for paper in selected
+        if paper["id"] not in existing_metadata_ids
+    )
+
+    write_json(selected_papers_path, all_selected)
 
     user_agent = USER_AGENT
     if args.email:
@@ -307,7 +355,19 @@ def main() -> int:
     session = requests.Session()
     session.headers.update({"User-Agent": user_agent})
 
+    manifest_path = output_dir / "dataset_manifest.csv"
+
     manifest_rows: list[dict[str, str]] = []
+    
+    if manifest_path.exists():
+        with manifest_path.open(
+            "r", newline="", encoding="utf-8"
+        ) as csv_file:
+            manifest_rows = list(csv.DictReader(csv_file))
+
+    existing_manifest_ids = {
+        row["arxiv_id"] for row in manifest_rows
+    }
 
     for index, paper in enumerate(selected, start=1):
         paper_id = paper["id"]
@@ -330,26 +390,27 @@ def main() -> int:
                 retries=args.retries,
             )
 
-        manifest_rows.append(
-            {
-                "arxiv_id": paper_id,
-                "title": paper["title"],
-                "categories": " ".join(paper["categories"]),
-                "selected_category": paper["selected_category"],
-                "pdf_url": ARXIV_PDF_URL.format(paper_id=paper_id),
-                "pdf_path": str(pdf_path) if pdf_status in {"success", "already_exists"} else "",
-                "abstract_path": str(abstract_path),
-                "pdf_status": pdf_status,
-                "extraction_status": "not_started",
-                "token_count": "",
-                "download_error": download_error,
-            }
-        )
+        if paper_id not in existing_manifest_ids:
+            manifest_rows.append(
+                {
+                    "arxiv_id": paper_id,
+                    "title": paper["title"],
+                    "categories": " ".join(paper["categories"]),
+                    "selected_category": paper["selected_category"],
+                    "pdf_url": ARXIV_PDF_URL.format(paper_id=paper_id),
+                    "pdf_path": str(pdf_path) if pdf_status in {"success", "already_exists"} else "",
+                    "abstract_path": str(abstract_path),
+                    "pdf_status": pdf_status,
+                    "extraction_status": "not_started",
+                    "token_count": "",
+                    "download_error": download_error,
+                }
+            )
+            existing_manifest_ids.add(paper_id)
 
         if index < len(selected):
             time.sleep(args.delay)
 
-    manifest_path = output_dir / "dataset_manifest.csv"
     fieldnames = [
         "arxiv_id",
         "title",
@@ -364,7 +425,7 @@ def main() -> int:
         "download_error",
     ]
     with manifest_path.open("w", newline="", encoding="utf-8") as csv_file:
-        writer = csv.DictWriter(csv_file, fieldnames=fieldnames)
+        writer = csv.DictWriter(csv_file, fieldnames=fieldnames, extrasaction="ignore")
         writer.writeheader()
         writer.writerows(manifest_rows)
 
@@ -373,7 +434,8 @@ def main() -> int:
         for row in manifest_rows
     )
     print("\nFinished.")
-    print(f"PDFs available: {successful}/{len(selected)}")
+    print(f"PDFs available: {successful}/{len(manifest_rows)}")
+    print(f"New papers processed: {len(selected)}")
     print(f"Manifest: {manifest_path}")
     print(f"Selected metadata: {metadata_dir / 'selected_papers.json'}")
     print(f"PDF directory: {pdf_dir}")
