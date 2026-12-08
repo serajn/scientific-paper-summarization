@@ -41,6 +41,14 @@ GENERATION_CONFIG = {
     "early_stopping": False,
 }
 
+INTERMEDIATE_GENERATION_CONFIG = {
+    "num_beams": 4,
+    "max_new_tokens": 256,
+    "min_new_tokens": 30,
+    "length_penalty": 2.0,
+    "no_repeat_ngram_size": 3,
+    "early_stopping": False,
+}
 
 def split_sections(text: str) -> list[dict[str, str]]:
     """Split a Markdown document into ordered sections."""
@@ -86,8 +94,6 @@ def split_sections(text: str) -> list[dict[str, str]]:
         })
 
     return sections
-
-    CHUNK_SIZE = 4096
 
 
 def create_chunks(
@@ -157,3 +163,69 @@ def create_chunks(
         )
 
     return chunks
+
+def generate_summary(
+    text: str,
+    tokenizer: LEDTokenizer,
+    model: LEDForConditionalGeneration,
+    device: torch.device,
+    generation_config: dict,
+) -> str:
+    """Generate a summary using the LED model."""
+
+    enc = tokenizer(
+        text,
+        truncation=False,
+        return_tensors="pt",
+    )
+
+    input_ids = enc["input_ids"].to(device)
+    attention_mask = enc["attention_mask"].to(device)
+
+    if input_ids.shape[1] > MAX_INPUT_TOKENS:
+        raise ValueError("Input exceeds LED token limit")
+
+    # Global attention on the first token.
+    global_attention_mask = torch.zeros_like(input_ids)
+    global_attention_mask[:, 0] = 1
+
+    with torch.no_grad():
+        output_ids = model.generate(
+            input_ids,
+            attention_mask=attention_mask,
+            global_attention_mask=global_attention_mask,
+            **generation_config,
+        )
+
+    summary = tokenizer.decode(
+        output_ids[0],
+        skip_special_tokens=True
+    ).strip()
+
+    return summary
+
+def summarize_chunks(
+    chunks: list[str],
+    tokenizer: LEDTokenizer,
+    model: LEDForConditionalGeneration,
+    device: torch.device,
+) -> list[str]:
+    """Generate an intermediate summary for each chunk."""
+
+    summaries = []
+
+    for i, chunk in enumerate(chunks, start=1):
+
+        print(f"  Summarizing chunk {i}/{len(chunks)}")
+
+        summary = generate_summary(
+            chunk,
+            tokenizer,
+            model,
+            device,
+            INTERMEDIATE_GENERATION_CONFIG,
+        )
+
+        summaries.append(summary)
+
+    return summaries
