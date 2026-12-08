@@ -229,3 +229,42 @@ def summarize_chunks(
         summaries.append(summary)
 
     return summaries
+
+    def summarize_final(
+    intermediate_summaries: list[str],
+    tokenizer: LEDTokenizer,
+    model: LEDForConditionalGeneration,
+    device: torch.device,
+) -> str:
+    """Combine intermediate summaries and generate a final summary."""
+
+    if not intermediate_summaries:
+        raise ValueError("No intermediate summaries available")
+
+    combined_text = "\n\n".join(intermediate_summaries)
+
+    combined_tokens = len(
+        tokenizer.encode(
+            combined_text,
+            truncation=False
+        )
+    )
+
+    print("  Combined summary tokens:", combined_tokens)
+
+    if combined_tokens > MAX_INPUT_TOKENS:
+        raise ValueError(
+            "Combined summaries exceed LED input limit"
+        )
+
+    print("  Generating final summary...")
+
+    final_summary = generate_summary(
+        combined_text,
+        tokenizer,
+        model,
+        device,
+        GENERATION_CONFIG,
+    )
+
+    return final_summary
