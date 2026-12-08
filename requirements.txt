@@ -5,3 +5,4 @@ torch
 transformers<5
 sentencepiece
 accelerate
+rouge-score==0.1.2
