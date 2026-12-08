@@ -29,6 +29,7 @@ from transformers import LEDForConditionalGeneration, LEDTokenizer
 
 MODEL_NAME = "allenai/led-large-16384-arxiv"
 MAX_INPUT_TOKENS = 16384
+CHUNK_SIZE = 4096
 
 # Identical final decoding settings to Experiment 1.
 GENERATION_CONFIG = {
