@@ -85,3 +85,74 @@ def split_sections(text: str) -> list[dict[str, str]]:
         })
 
     return sections
+
+    CHUNK_SIZE = 4096
+
+
+def create_chunks(
+    sections: list[dict[str, str]],
+    tokenizer: LEDTokenizer,
+    chunk_size: int = CHUNK_SIZE,
+) -> list[str]:
+    """Combine sections into token-limited chunks."""
+
+    chunks = []
+    current_tokens = []
+
+    # Reserve space for special tokens.
+    max_tokens = (
+        chunk_size
+        - tokenizer.num_special_tokens_to_add(pair=False)
+    )
+
+    for section in sections:
+
+        section_text = (
+            section["heading"] + "\n" + section["text"]
+        )
+
+        section_tokens = tokenizer.encode(
+            section_text + "\n\n",
+            add_special_tokens=False,
+            truncation=False,
+        )
+
+        # Save the current chunk if the next section
+        # would exceed the token limit.
+        if (
+            current_tokens
+            and len(current_tokens) + len(section_tokens)
+            > max_tokens
+        ):
+            chunks.append(
+                tokenizer.decode(
+                    current_tokens,
+                    skip_special_tokens=False
+                )
+            )
+            current_tokens = []
+
+        # Split sections that exceed the chunk limit.
+        while len(section_tokens) > max_tokens:
+
+            chunks.append(
+                tokenizer.decode(
+                    section_tokens[:max_tokens],
+                    skip_special_tokens=False
+                )
+            )
+
+            section_tokens = section_tokens[max_tokens:]
+
+        current_tokens.extend(section_tokens)
+
+    # Save the remaining tokens.
+    if current_tokens:
+        chunks.append(
+            tokenizer.decode(
+                current_tokens,
+                skip_special_tokens=False
+            )
+        )
+
+    return chunks
