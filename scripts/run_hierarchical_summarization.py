@@ -230,7 +230,7 @@ def summarize_chunks(
 
     return summaries
 
-    def summarize_final(
+def summarize_final(
     intermediate_summaries: list[str],
     tokenizer: LEDTokenizer,
     model: LEDForConditionalGeneration,
