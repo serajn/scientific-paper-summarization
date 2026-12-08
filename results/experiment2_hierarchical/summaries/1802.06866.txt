@@ -1,0 +1,4 @@
+the system aims to develop and produce highly interactive system for diagnosing chest diseases and suggesting treatments . 
+ the system assumes that users have some medical knowledge about diagnosis of diseases and a good background in order to use personal computers. 
+ diagnostic rules will be inspired by the experts , doctors , specialized in this kind of diseases . machine learning methods on these rules and expertise will be used to generate the treatments for the diseases in its specialism .    * 
+ keywords : * chest diseases , machine learning , medical knowledge .

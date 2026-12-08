@@ -1,0 +1,4 @@
+the machine learning security evasion ( mssev ) challenge 2022 is a machine learning based security challenge . 
+ the goal is to attack a given face recognition system , by slightly altering given face images in order to be misclassified by the system . in this paper 
+ we focus on the task of evading the system and implement a face pasting attack to achieve high confidence and stealthiness scores .    * 
+ key words : * machine learning , security evasion , face recognition , pasting

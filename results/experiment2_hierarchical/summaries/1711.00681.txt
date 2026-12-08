@@ -1,0 +1,8 @@
+statistical machine translation ( smt ) has gained more popularity due to the abundance of data on the Internet . 
+ however , for some language pairs such as Persian-English not much parallel data of this type is available . in order to build an SMT system , parallel corpora are of high importance . in this paper , a bidirectional method to extract parallel sentences from Wikipedia documents 
+ was proposed to improve the performance of the existing smt systems . to carry out our experiments , we downloaded the document aligned version of the xml file that contains the English documents for each of which there is a Persian entry . to find the parallel sentences for the Persian -English language pair from the comparable documents , 
+ we made use of a biddirectional translation approach to extracting parallel sentences which consists of two main parts ( translation and information retrieval ) . for the translation part (Persian 
+ ) 
+ , there is an important lack of such data available for everyone . for information retrieval part ( english ) , we make use of other available data called comparable corpora which contain a mixture of parallel and partially parallel sentences. 
+ these parallel resources which have been aligned on the sentence level in two languages ( source and target ) are used in the training phase of the proposed method .    _ 
+ keywords : _ parallel sentence , machine translation , similarity score
