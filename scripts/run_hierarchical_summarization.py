@@ -268,3 +268,103 @@ def summarize_final(
     )
 
     return final_summary
+
+def summarize_hierarchical(
+    text: str,
+    tokenizer: LEDTokenizer,
+    model: LEDForConditionalGeneration,
+    device: torch.device,
+) -> dict:
+    """Run the complete hierarchical summarization pipeline."""
+
+    full_tokens = len(
+        tokenizer.encode(text, truncation=False)
+    )
+
+    sections = split_sections(text)
+    chunks = create_chunks(sections, tokenizer)
+
+    if not chunks:
+        raise ValueError("No chunks generated")
+
+    chunk_lengths = [
+        len(tokenizer.encode(chunk, truncation=False))
+        for chunk in chunks
+    ]
+
+    if any(length > CHUNK_SIZE for length in chunk_lengths):
+        raise ValueError("Chunk exceeds token limit")
+
+    # Measure intermediate summarization time.
+    if device.type == "cuda":
+        torch.cuda.synchronize()
+
+    start = time.perf_counter()
+
+    intermediate_summaries = summarize_chunks(
+        chunks,
+        tokenizer,
+        model,
+        device,
+    )
+
+    if device.type == "cuda":
+        torch.cuda.synchronize()
+
+    intermediate_seconds = time.perf_counter() - start
+
+    if not all(s.strip() for s in intermediate_summaries):
+        raise ValueError("Empty intermediate summary")
+
+    combined_text = "\n\n".join(intermediate_summaries)
+
+    combined_tokens = len(
+        tokenizer.encode(combined_text, truncation=False)
+    )
+
+    # Measure final summarization time.
+    if device.type == "cuda":
+        torch.cuda.synchronize()
+
+    start = time.perf_counter()
+
+    final_summary = summarize_final(
+        intermediate_summaries,
+        tokenizer,
+        model,
+        device,
+    )
+
+    if device.type == "cuda":
+        torch.cuda.synchronize()
+
+    final_seconds = time.perf_counter() - start
+
+    if not final_summary.strip():
+        raise ValueError("Empty final summary")
+
+    summary_tokens = len(
+        tokenizer.encode(
+            final_summary,
+            add_special_tokens=False,
+        )
+    )
+
+    return {
+        "summary": final_summary,
+        "intermediate_summaries": intermediate_summaries,
+        "full_input_tokens": full_tokens,
+        "group": "B" if full_tokens > MAX_INPUT_TOKENS else "A",
+        "num_sections": len(sections),
+        "num_chunks": len(chunks),
+        "largest_chunk_tokens": max(chunk_lengths),
+        "combined_summary_tokens": combined_tokens,
+        "summary_tokens": summary_tokens,
+        "summary_words": len(final_summary.split()),
+        "compression_ratio": round(
+            full_tokens / max(summary_tokens, 1), 2
+        ),
+        "intermediate_seconds": intermediate_seconds,
+        "final_seconds": final_seconds,
+        "seconds": intermediate_seconds + final_seconds,
+    }    
